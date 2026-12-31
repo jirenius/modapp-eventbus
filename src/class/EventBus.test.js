@@ -20,6 +20,31 @@ describe('EventBus', () => {
 		objB = {};
 	});
 
+	describe('event names inherited from Object.prototype', () => {
+
+		for (const name of [ 'constructor', 'toString', '__proto__' ]) {
+			it(`registers and removes handlers for "${name}"`, t => {
+				const callback = t.mock.fn();
+				eventBus.on(name, callback);
+				eventBus.emit(name);
+				t.mock.timers.runAll();
+
+				assert.strictEqual(callback.mock.callCount(), 1);
+				assertEvent(callback.mock.calls[0], undefined, null, name, null);
+
+				eventBus.off(name, callback);
+				eventBus.emit(name);
+				t.mock.timers.runAll();
+				assert.strictEqual(callback.mock.callCount(), 1);
+			});
+		}
+
+		it('emits constructor.change without registered listeners', () => {
+			assert.doesNotThrow(() => eventBus.emit('constructor.change'));
+		});
+
+	});
+
 	describe('on', () => {
 
 		it('calls handler on simple object event', t => {
@@ -115,6 +140,70 @@ describe('EventBus', () => {
 	});
 
 	describe('off', () => {
+
+		it('removes the specified handler with an explicit null target', t => {
+			const callback = t.mock.fn();
+			const other = t.mock.fn();
+			eventBus.on(null, 'foo', callback);
+			eventBus.on(null, 'foo', other);
+			eventBus.off(null, 'foo', callback);
+			eventBus.emit('foo');
+
+			t.mock.timers.runAll();
+			assert.strictEqual(callback.mock.callCount(), 0);
+			assert.strictEqual(other.mock.callCount(), 1);
+		});
+
+		it('preserves the namespace and strict mode with an explicit null target', t => {
+			const callback = t.mock.fn();
+			eventBus.on(null, 'bar', callback, 'foo');
+			eventBus.on(objA, 'bar', callback, 'foo');
+			eventBus.off(null, 'bar', callback, 'foo', true);
+			eventBus.emit(objA, 'foo.bar');
+			eventBus.emit(objB, 'foo.bar');
+
+			t.mock.timers.runAll();
+			assert.strictEqual(callback.mock.callCount(), 1);
+			assertEvent(callback.mock.calls[0], undefined, objA, 'foo.bar', null);
+		});
+
+		it('removes a namespaced wildcard with an omitted target and handler', t => {
+			const callback = t.mock.fn();
+			eventBus.on(null, callback, 'foo');
+			eventBus.off(null, null, 'foo');
+			eventBus.emit('foo.bar');
+
+			t.mock.timers.runAll();
+			assert.strictEqual(callback.mock.callCount(), 0);
+		});
+
+		it('removes all handlers for the event when the handler is omitted', t => {
+			const callback = t.mock.fn();
+			const targeted = t.mock.fn();
+			eventBus.on('foo bar', callback);
+			eventBus.on(objA, 'foo', targeted);
+			eventBus.off('foo');
+			eventBus.emit(objA, 'foo');
+			eventBus.emit(objA, 'bar');
+
+			t.mock.timers.runAll();
+			assert.strictEqual(targeted.mock.callCount(), 0);
+			assert.strictEqual(callback.mock.callCount(), 1);
+			assertEvent(callback.mock.calls[0], undefined, objA, 'bar', null);
+		});
+
+		it('only removes handlers for the specified target when the handler is omitted', t => {
+			const callback = t.mock.fn();
+			eventBus.on(objA, 'foo', callback);
+			eventBus.on(objB, 'foo', callback);
+			eventBus.off(objA, 'foo');
+			eventBus.emit(objA, 'foo');
+			eventBus.emit(objB, 'foo');
+
+			t.mock.timers.runAll();
+			assert.strictEqual(callback.mock.callCount(), 1);
+			assertEvent(callback.mock.calls[0], undefined, objB, 'foo', null);
+		});
 
 		it('does not call handler on removed object event', t => {
 			const callback = t.mock.fn();

@@ -44,7 +44,7 @@ Remove an event handler.
 | --- | --- | --- |
 | [target] | <code>object</code> | An optional target object. The handler will only be removed if target matches the target of the handler. |
 | events | <code>string</code> | One or more space-separated events (eg. 'disconnect'). Null or empty means any event. |
-| [handler] | <code>function</code> | An option handler function. The handler will only be remove if it is the same handler. |
+| [handler] | <code>function</code> | The handler to remove. In non-strict mode, omit it or pass null to remove all matching handlers. |
 | [namespace] | <code>string</code> | Namespace string that will be added, separated with a dot, to every event name. |
 | [strict] | <code>boolean</code> | Flag for strict mode where an error will be thrown if the handler doesn't exist. |
 
