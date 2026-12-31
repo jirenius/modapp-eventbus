@@ -3,7 +3,7 @@ const rm = function(hs, t, h, strict) {
 		var e, i = hs.length;
 		while (i--) {
 			e = hs[i];
-			if ((e.t === t || (t === null && !strict)) && (h === e.h || (h === null && !strict))) {
+			if ((e.t === t || (t === null && !strict)) && (h === e.h || (h == null && !strict))) {
 				hs.splice(i, 1);
 				if (strict) {
 					return true;
@@ -32,7 +32,7 @@ class EventBus {
 	 * Creates an event bus.
 	 */
 	constructor() {
-		this._evs = {};
+		this._evs = Object.create(null);
 		this._qh = null;
 	}
 
@@ -93,7 +93,7 @@ class EventBus {
 	 * Remove an event handler.
 	 * @param {object} [target] An optional target object. The handler will only be removed if target matches the target of the handler.
 	 * @param {?string} events One or more space-separated events (eg. 'disconnect'). Null or empty means any event.
-	 * @param {function} [handler] An option handler function. The handler will only be remove if it is the same handler.
+	 * @param {function} [handler] The handler to remove. In non-strict mode, omit it or pass null to remove all matching handlers.
 	 * @param {string} [namespace] Namespace string that will be added, separated with a dot, to every event name.
 	 * @param {boolean} [strict] Flag for strict mode where an error will be thrown if the handler doesn't exist.
 	 * @returns {this}
@@ -101,9 +101,11 @@ class EventBus {
 	off(target, events, handler, namespace, strict) {
 		var i, hs, name;
 
-		// Detect optional parameters
-		if (target === null || typeof target == 'string') {
-			// (events, handler, namespace)
+		// A leading null can be either the target or the wildcard event.
+		const wildcardShorthand = target === null &&
+			(typeof events == 'function' || typeof handler == 'string' || typeof namespace == 'boolean');
+		if (typeof target == 'string' || wildcardShorthand) {
+			// (events, handler, namespace, strict)
 			strict = namespace;
 			namespace = handler;
 			handler = events;

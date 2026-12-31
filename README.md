@@ -21,18 +21,18 @@ yarn add modapp-eventbus
 ```javascript
 import eventBus from 'modapp-eventbus';
 
-let callback = data => {
-	console.log("data");
+const callback = data => {
+	console.log(data);
 };
 
 // Add event listener
-eventBus.on('client.disconnect', cb);
+eventBus.on('client.disconnect', callback);
 
 // Emit an event
 eventBus.emit('client.disconnect', /* data */ { foo: "bar" });
 
 // Remove event listener
-eventBus.off('client.disconnect', cb);
+eventBus.off('client.disconnect', callback);
 ```
 
 ## Development
